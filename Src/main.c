@@ -39,10 +39,18 @@ SystemClock_Config();
 ADC_Init();
 USART2_Init();
 
+uint16_t results[2];
 
 while(1)
 	{
-		ADC_PrintValue(ADC_Read());
+		ADC_ReadMulti(results);
+		USART2_WriteString("PA0: ");
+		ADC_PrintValue(results[0]);
+		USART2_WriteString("PA1: ");
+		ADC_PrintValue(results[1]);
+
+		USART2_WriteString("\r\n");
+
 	}
 
 
