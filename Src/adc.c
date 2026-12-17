@@ -1,12 +1,65 @@
 #include "adc.h"
 
 #define SCAN_MODE 8U
-#define INTERRUPT_EN_EOC 5U
 
 #define RIGHT_ALIGNMENT 11U
 #define SWSTART	30U
 #define EOC	1U
 #define EOCS 10U
+
+
+volatile uint16_t results[2];
+static uint8_t count=0;
+
+
+void ADC_PrintValue(uint16_t value)
+{
+
+ char buffer[5];
+ int i=0;
+ if(value == 0)
+ {
+     buffer[i++] = '0';
+ }
+ while(value)
+ {
+	 buffer[i++]= (char)((value%10U)+'0');
+	 value/=10;
+ }
+ int temp=0;
+ for(int j=0;(j<i/2);j++)
+ {
+	 temp=buffer[j];
+	 buffer[j]=buffer[i-j-1];
+	 buffer[i-j-1]=temp;
+ }
+
+ buffer[i]='\0';
+
+ USART2_WriteString(buffer);
+ USART2_WriteString("\r\n");
+
+}
+
+
+void ADC_IRQHandler(void)
+{
+	if(ADC1_SR & (1U<<EOC))
+	{
+	results[count]=ADC1_DR;
+	count=(count+1);
+
+	if(count==2)
+	{
+		CCF=1;
+		count=0;
+	}
+
+	}
+
+}
+
+
 
 
 void ADC_Init(void)
@@ -57,6 +110,14 @@ void ADC_Init(void)
 		ADC1_CR2 |=(1U<<0); // ADC1 enable;
 	}
 
+void ADC_ITR_Init(void)
+{
+ ADC_Init();
+ ADC1_CR1 |=(1U<<INTERRUPT_EN_EOC);
+
+ NVIC_ISER0|=(1U<<ADC_IRQ);
+}
+
 uint16_t ADC_Read(void)
 	{
 
@@ -84,5 +145,8 @@ void ADC_ReadMulti(uint16_t *results)
 	}
 
 	}
-
+void ADC_StartConversion(void)
+{
+	ADC1_CR2 |=(1U << SWSTART);
+}
 
